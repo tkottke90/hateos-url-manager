@@ -1,5 +1,5 @@
 import 'mocha';
-import { Route } from '../src/index';
+import { Route, getServerDomain, setServerDomain } from '../src/index';
 import assert from 'assert';
 import { MissingRouteError } from '../src/errors/missing-route.error';
 
@@ -262,6 +262,73 @@ describe('Route Class', () => {
         output === expectedUrl,
         `Path Mismatch: [expected: ${expectedUrl}] [actual: ${output}]`
       );
+    });
+  });
+
+  describe('Route.fullUrl() & setServerDomain()', () => {
+    afterEach(() => {
+      setServerDomain(undefined);
+    });
+
+    it('should return a relative URL when server domain is not set', () => {
+      const route = new Route('users');
+      assert.strictEqual(getServerDomain(), undefined);
+      assert.strictEqual(route.fullUrl(), '/users');
+    });
+
+    it('should build an absolute URL from a domain string', () => {
+      setServerDomain('https://example.com');
+      const route = new Route('users');
+      assert.strictEqual(getServerDomain(), 'https://example.com');
+      assert.strictEqual(route.fullUrl(), 'https://example.com/users');
+    });
+
+    it('should strip trailing slashes from a domain string', () => {
+      setServerDomain('https://example.com///');
+      const route = new Route('users');
+      assert.strictEqual(route.fullUrl(), 'https://example.com/users');
+    });
+
+    it('should build an absolute URL from a config object with protocol and port', () => {
+      setServerDomain({ host: 'example.com', protocol: 'http', port: 8080 });
+      const route = new Route('users');
+      assert.strictEqual(route.fullUrl(), 'http://example.com:8080/users');
+    });
+
+    it('should default protocol to https when omitted in config object', () => {
+      setServerDomain({ host: 'example.com' });
+      const route = new Route('users');
+      assert.strictEqual(route.fullUrl(), 'https://example.com/users');
+    });
+
+    it('should normalize trailing colon in protocol', () => {
+      setServerDomain({ host: 'example.com', protocol: 'http:' });
+      const route = new Route('users');
+      assert.strictEqual(route.fullUrl(), 'http://example.com/users');
+    });
+
+    it('should work with nested routes, params, query, and hash', () => {
+      setServerDomain({ host: 'example.com', protocol: 'http', port: 8080 });
+      const route = new Route('users').nest(':userId');
+      assert.strictEqual(
+        route.fullUrl(
+          { userId: 15 },
+          { query: { active: 1 }, hash: 'profile' }
+        ),
+        'http://example.com:8080/users/15?active=1#profile'
+      );
+    });
+
+    it('should throw on invalid domain string without overwriting existing value', () => {
+      setServerDomain('https://example.com');
+      assert.throws(() => setServerDomain('not-a-valid-url'));
+      assert.strictEqual(getServerDomain(), 'https://example.com');
+    });
+
+    it('should throw on empty host without overwriting existing value', () => {
+      setServerDomain('https://example.com');
+      assert.throws(() => setServerDomain({ host: '   ' }));
+      assert.strictEqual(getServerDomain(), 'https://example.com');
     });
   });
 });

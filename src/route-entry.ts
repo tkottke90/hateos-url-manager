@@ -22,6 +22,46 @@ type URLInputs = {
   hash?: string;
 };
 
+export type ServerDomainConfig = {
+  host: string;
+  protocol?: string;
+  port?: number | string;
+};
+
+let serverDomain: string | undefined;
+
+export function setServerDomain(
+  domain: string | ServerDomainConfig | undefined
+): void {
+  if (domain === undefined) {
+    serverDomain = undefined;
+    return;
+  }
+
+  let candidate: string;
+  if (typeof domain === 'string') {
+    candidate = domain.trim().replace(/\/+$/, '');
+  } else {
+    const host = domain.host.trim().replace(/\/+$/, '');
+    if (!host) {
+      throw new Error('A server host must be provided');
+    }
+    const protocol =
+      (domain.protocol ?? 'https').trim().replace(/:?\/?\/?$/, '') || 'https';
+    const portValue =
+      domain.port !== undefined ? String(domain.port).trim() : '';
+    const portPart = portValue ? `:${portValue}` : '';
+    candidate = `${protocol}://${host}${portPart}`;
+  }
+
+  new URL(candidate);
+  serverDomain = candidate;
+}
+
+export function getServerDomain(): string | undefined {
+  return serverDomain;
+}
+
 export class Route<T extends string> {
   private readonly _path: T;
   private readonly _relativePath: string;
@@ -84,6 +124,17 @@ export class Route<T extends string> {
     }
 
     return output;
+  }
+
+  fullUrl<Params extends PathParams<T> = PathParams<T>>(
+    params?: keyof Params extends never ? undefined : Params,
+    options?: URLInputs
+  ): string {
+    const relativeUrl = this.url(params, options);
+    if (!serverDomain) {
+      return relativeUrl;
+    }
+    return `${serverDomain}${relativeUrl}`;
   }
 
   private pathPresentCheck(path: string) {
