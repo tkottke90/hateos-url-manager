@@ -13,10 +13,10 @@ NodeJS utility for managing path segments and the creation of [HATEOS](https://e
 ---
 ## Install
 
-To install, simply install the github repository:
+Install the package from its GitHub repository:
 
 ```bash
-npm install git+ssh://git@github.com/tkottke90/javscript-hateos-router.git
+npm install git+https://github.com/tkottke90/hateos-url-manager.git
 ```
 
 ---
@@ -25,7 +25,7 @@ npm install git+ssh://git@github.com/tkottke90/javscript-hateos-router.git
 The core unit in this module is the `Route`.  Each route is defined by a path string (without a leading slash)
 
 ```ts
-import { Route } from '@tkottke/javscript-hateos-routes';
+import { Route } from '@tkottke/hateos-url-manager';
 
 const POSTS = new Route('posts');
 const POST_WITH_ID = POSTS.nest(':postId')
@@ -93,21 +93,21 @@ One of the primary pillars of this library was the ability to compose routes.  T
 
 Related to this challenge there are 2 properties defined on a _Route_ related to the Route's underlying path:
 
-**path**: The `path` property matches what is passed into the `new Route()` or `Route.nested()`. This string is exposed for use with controllers and when constructing routes it is imperative that you think about your routes from the perspective of your controller as this is what you would otherwise define as the path pattern for your controller 
+**path**: The `path` property matches what is passed into `new Route()` or `Route.nest()`, with a leading slash. Use it as the path pattern for your controller.
 
 **fullPath**: The `fullPath` property includes every portion of the path related to that _Route_ instance.  This would allow you to define routes at a global level without nesting.
 
 The following example shows the route setup for User endpoints and a endpoint related to Posts related to that user:
 
 ```ts
-import { Route } from '@tkottke/javscript-hateos-routes';
+import { Route } from '@tkottke/hateos-url-manager';
 
 const USERS = new Route('users');
-const USERS_WITH_ID = USERS.nested(':userId');
-const USERS_POSTS = USERS.nested(':userId/posts');
+const USERS_WITH_ID = USERS.nest(':userId');
+const USERS_POSTS = USERS.nest(':userId/posts');
 ```
 
-If we inspect the _USERS\_WITH\_POSTS_ properties we will see the following:
+If we inspect the `USERS_POSTS` properties we will see the following:
 
 ```ts
 console.log('Path: ', USERS_POSTS.path);
